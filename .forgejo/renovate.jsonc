@@ -36,8 +36,7 @@
       "depNameTemplate": "NixOS/nix",
       "datasourceTemplate": "github-tags",
       "managerFilePatterns": ["/^action.yaml$/"],
-      "matchStrings": ["https://releases.nixos.org/nix/nix-(?<currentValue>.+)/install"],
-      "autoReplaceStringTemplate": "https://releases.nixos.org/nix/nix-{{{newValue}}}/install"
+      "matchStrings": ["installer-version: \"(?<currentValue>[^\"]+)\""]
     }
   ],
   "packageRules": [

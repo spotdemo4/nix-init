@@ -95,12 +95,27 @@ runs:
         root-safe-haven: "5120"
         mnt-safe-haven: "5120"
 
-    - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+    - id: installed
+      shell: bash
+      run: |
+        : Checking for an existing nix installation
+
+        if NIX=$(type -p nix); then
+          echo "installed=true" >> $GITHUB_OUTPUT
+          echo "Nix is already installed at ${NIX}, skipping installation"
+        else
+          echo "installed=false" >> $GITHUB_OUTPUT
+        fi
+
+    - if: ${{ steps.installed.outputs.installed != 'true' }}
+      uses: NixOS/nix-installer-action@525a109640dd0e2661aece85cabc342927c86c4e # v1.1.0
       with:
-        install_url: https://releases.nixos.org/nix/nix-2.36.0/install
-        github_access_token: ${{ inputs.github_token }}
-        enable_kvm: ${{ runner.environment == 'github-hosted' }}
-        extra_nix_config: |
+        installer-version: "2.36.0"
+        github-token: ${{ inputs.github_token }}
+        enable-kvm: ${{ runner.environment == 'github-hosted' }}
+        extra-conf: |
+          show-trace = true
+          always-allow-substitutes = true
           build-dir = /nix/build
           accept-flake-config = true
           download-buffer-size = 524288000
