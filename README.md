@@ -9,7 +9,7 @@ composite action to initialize nix-based repos. Got tired of writing basically t
 - checkout the repository ([`actions/checkout`](https://github.com/actions/checkout))
 - setup git user for pushing changes
 - setup optimal nix environment ([`wimpysworld/nothing-but-nix`](https://github.com/wimpysworld/nothing-but-nix))
-- install nix ([`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installer-action))
+- install nix ([`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installer-action)) with `ca-derivations`, `dynamic-derivations` and `recursive-nix` enabled
 - set nix config equal to `nixConfig` in flake
 - setup caching ([`Mic92/niks3-action`](https://github.com/Mic92/niks3-action)) (optional)
 - use environment from flake (optional)

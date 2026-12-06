@@ -114,6 +114,7 @@ runs:
         github-token: ${{ inputs.github_token }}
         enable-kvm: ${{ runner.environment == 'github-hosted' }}
         extra-conf: |
+          extra-experimental-features = ca-derivations dynamic-derivations recursive-nix
           show-trace = true
           always-allow-substitutes = true
           build-dir = /nix/build
