@@ -43,5 +43,17 @@ jobs:
           test "${NIX_INIT_SHELL_HOOK}" = loaded
           test "${NIX_INIT_MULTILINE}" = $'first\nsecond'
 
+      # Nix builds with only the CPUs the job may use, which on a pinned runner are fewer than
+      # the machine has.
+      - name: Check nix config
+        if: runner.os == 'Linux'
+        run: |
+          set -x
+          test "$(nix config show cores)" = "$(nproc)"
+          test "$(nix config show max-jobs)" = "$(nproc)"
+          cores=$(nix build --no-link --print-out-paths --impure --expr \
+            'derivation { name = "cores"; system = builtins.currentSystem; builder = "/bin/sh"; args = [ "-c" "echo $NIX_BUILD_CORES > $out" ]; nonce = builtins.currentTime; }')
+          test "$(cat "$cores")" = "$(nproc)"
+
       - name: Check
         run: nix flake check

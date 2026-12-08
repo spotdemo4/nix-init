@@ -124,6 +124,8 @@ runs:
 
     - id: nix
       shell: bash
+      env:
+        NIX_INIT_CONFIG: ${{ inputs.config }}
       run: | # zizmor: ignore[github-env]
         : Setting up nix
 
@@ -151,6 +153,16 @@ runs:
         echo "::endgroup::"
 
         echo "::group::Setting nix config"
+        # Nix counts every CPU the machine has, while a self-hosted runner's job container may be
+        # pinned to a few of them, so builds would start a compiler per machine CPU in a container
+        # sized for a few, and run out of memory. nproc counts only the CPUs the job may use.
+        if [[ "${RUNNER_OS}" == "Linux" ]] && CPUS=$(nproc); then
+          for setting in cores max-jobs; do
+            if ! grep -qE "^[[:space:]]*${setting}[[:space:]]*=" <<< "${NIX_INIT_CONFIG}"; then
+              echo "${setting} = ${CPUS}" | tee -a "${NIX_USER_CONF_FILE}"
+            fi
+          done
+        fi
         if NIX_CONFIG=$(nix eval --raw --file flake.nix nixConfig --apply "import ${absolute_action_path}/kv.nix"); then
           echo "${NIX_CONFIG}" >> "${NIX_USER_CONF_FILE}"
           echo "${NIX_CONFIG}"

@@ -11,6 +11,7 @@ composite action to initialize nix-based repos. Got tired of writing basically t
 - setup optimal nix environment ([`wimpysworld/nothing-but-nix`](https://github.com/wimpysworld/nothing-but-nix))
 - install nix ([`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installer-action)) with `ca-derivations`, `dynamic-derivations` and `recursive-nix` enabled
 - set nix config equal to `nixConfig` in flake
+- on linux, limit nix's `cores` and `max-jobs` to the CPUs the job may use, so a runner pinned to a few of the machine's CPUs doesn't start a build process per machine CPU
 - setup caching ([`Mic92/niks3-action`](https://github.com/Mic92/niks3-action)) (optional)
 - use environment from flake (optional)
 
@@ -45,6 +46,8 @@ options for [`actions/checkout`](https://github.com/actions/checkout)
 ### `github_token`, `config`
 
 options for [`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installer-action)
+
+setting `cores` or `max-jobs` in `config` replaces the CPU count the action sets on linux
 
 ### `niks3_url`
 
