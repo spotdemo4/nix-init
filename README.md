@@ -23,14 +23,14 @@ it usually runs in < 1 minute, and works with self-hosted/gitea/forgejo action r
 
 ```yaml
 - name: Initialize
-  uses: llc/nix-init@v1.84.0
+  uses: llc/nix-init@v1.84.1
 ```
 
 ### GitHub
 
 ```yaml
 - name: Initialize
-  uses: spotdemo4/nix-init@v1.84.0
+  uses: spotdemo4/nix-init@v1.84.1
 ```
 
 ## Inputs
@@ -68,7 +68,7 @@ devShells.x86_64-linux.ci = pkgs.mkShell {
 
 ```yaml
 - name: Initialize
-  uses: llc/nix-init@v1.84.0
+  uses: llc/nix-init@v1.84.1
   with:
     shell: ci
 
