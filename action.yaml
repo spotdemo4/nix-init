@@ -44,6 +44,8 @@ inputs:
   # shell
   shell:
     description: "development shell to use from flake"
+  packages:
+    description: "flake installables (e.g. nixpkgs#hello) to add to PATH, separated by newlines or spaces"
 
 outputs:
   platform:
@@ -222,3 +224,41 @@ runs:
       uses: spotdemo4/nix-init/nix-develop@6a305ebe5a2a72774a140254997990507c7a6106
       with:
         target: ".#devShells.${{ steps.nix.outputs.system }}.${{ inputs.shell }}"
+
+    - if: ${{ inputs.packages != '' }}
+      shell: bash
+      env:
+        NIX_INIT_PACKAGES: ${{ inputs.packages }}
+      run: | # zizmor: ignore[github-env]
+        : Adding packages
+
+        read -r -d '' -a packages <<< "${NIX_INIT_PACKAGES}" || true
+        if [[ ${#packages[@]} -eq 0 ]]; then
+          exit 0
+        fi
+
+        # Resolve flake references such as nixpkgs#hello to the project's locked inputs.
+        args=()
+        if [[ -f flake.nix ]]; then
+          args+=(--inputs-from .)
+        fi
+        OUTPUTS=$(nix build --no-link --print-out-paths "${args[@]}" -- "${packages[@]}")
+
+        # Like nix shell, add the bin directory of every output that has one.
+        bins=()
+        while IFS= read -r output; do
+          if [[ -d "${output}/bin" ]]; then
+            bins+=("${output}/bin")
+            echo "Adding ${output}/bin to PATH"
+          fi
+        done <<< "${OUTPUTS}"
+        if [[ ${#bins[@]} -eq 0 ]]; then
+          echo "::warning::none of the packages '${packages[*]}' provide a bin directory"
+          exit 0
+        fi
+
+        # Each line of GITHUB_PATH is prepended, so write them in reverse to keep the first
+        # package first, as nix shell does.
+        for (( i = ${#bins[@]} - 1; i >= 0; i-- )); do
+          echo "${bins[i]}" >> "${GITHUB_PATH}"
+        done

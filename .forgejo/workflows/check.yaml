@@ -30,6 +30,9 @@ jobs:
           niks3_url: https://niks3.trev.zip
           niks3_bin: nixpkgs#niks3
           shell: check
+          packages: |
+            nixpkgs#jq
+            nixpkgs#figlet
 
       - name: Check development shell
         run: |
@@ -39,6 +42,13 @@ jobs:
           test -z "${NIX_INIT_EMPTY}"
           test "${NIX_INIT_SHELL_HOOK}" = loaded
           test "${NIX_INIT_MULTILINE}" = $'first\nsecond'
+
+      - name: Check packages
+        run: |
+          set -x
+          [[ "$(command -v jq)" == /nix/store/* ]]
+          [[ "$(command -v figlet)" == /nix/store/* ]]
+          figlet packages
 
       # Nix builds with only the CPUs the job may use, which on a pinned runner are fewer than
       # the machine has.

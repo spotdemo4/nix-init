@@ -14,6 +14,7 @@ composite action to initialize nix-based repos. Got tired of writing basically t
 - on linux, limit nix's `cores` and `max-jobs` to the CPUs the job may use, so a runner pinned to a few of the machine's CPUs doesn't start a build process per machine CPU
 - setup caching ([`Mic92/niks3-action`](https://github.com/Mic92/niks3-action)) (optional)
 - use environment from flake (optional)
+- add packages from flakes to `PATH` (optional)
 
 it usually runs in < 1 minute, and works with self-hosted/gitea/forgejo action runners.
 
@@ -82,6 +83,22 @@ devShells.x86_64-linux.ci = pkgs.mkShell {
   uses: llc/nix-init@v1.84.1
   with:
     shell: ci
+
+- name: Check flake
+  run: flake-checker -f
+```
+
+### `packages`
+
+flake installables to add to `PATH`, like `nix shell`, as an alternative to a development shell. separate them with newlines or spaces. they are built with nix, and flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`
+
+```yaml
+- name: Initialize
+  uses: llc/nix-init@v1.84.1
+  with:
+    packages: |
+      nixpkgs#flake-checker
+      nixpkgs#jq
 
 - name: Check flake
   run: flake-checker -f
