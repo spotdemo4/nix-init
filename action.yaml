@@ -38,6 +38,8 @@ inputs:
   niks3_url:
     description: "URL of niks3 server"
     default: "${{ (github.repository_owner == 'spotdemo4' || github.repository_owner == 'llc') && 'https://niks3.trev.zip' || '' }}"
+  niks3_bin:
+    description: "path to a niks3 binary, or a flake installable providing one (e.g. nixpkgs#niks3), to use instead of downloading it"
 
   # shell
   shell:
@@ -174,11 +176,45 @@ runs:
 
     # cache setup
 
+    - id: niks3
+      if: ${{ inputs.niks3_url != '' && inputs.niks3_bin != '' }}
+      shell: bash
+      env:
+        NIKS3_BIN: ${{ inputs.niks3_bin }}
+      run: |
+        : Resolving niks3
+
+        if [[ -f "${NIKS3_BIN}" ]]; then
+          NIKS3=$(realpath "${NIKS3_BIN}")
+        else
+          # Resolve flake references such as nixpkgs#niks3 to the project's locked inputs.
+          args=()
+          if [[ -f flake.nix ]]; then
+            args+=(--inputs-from .)
+          fi
+          if OUTPUTS=$(nix build --no-link --print-out-paths "${args[@]}" "${NIKS3_BIN}"); then
+            for output in ${OUTPUTS}; do
+              if [[ -x "${output}/bin/niks3" ]]; then
+                NIKS3="${output}/bin/niks3"
+                break
+              fi
+            done
+          fi
+        fi
+
+        if [[ -n "${NIKS3:-}" ]]; then
+          echo "bin=${NIKS3}" >> $GITHUB_OUTPUT
+          echo "Using niks3 from ${NIKS3}"
+        else
+          echo "::warning::niks3_bin '${NIKS3_BIN}' is neither a file nor an installable providing bin/niks3, niks3 will be downloaded"
+        fi
+
     - if: ${{ inputs.niks3_url != '' }}
       uses: Mic92/niks3-action@53fc4d8be8e7f3693e1a6be91eede40590b0d1d2 # v1.12.0
       continue-on-error: true
       with:
         server-url: ${{ inputs.niks3_url }}
+        niks3-bin: ${{ steps.niks3.outputs.bin }}
 
     # shell setup
 

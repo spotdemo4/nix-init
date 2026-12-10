@@ -53,6 +53,17 @@ setting `cores` or `max-jobs` in `config` replaces the CPU count the action sets
 
 server url for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use a [niks3](https://github.com/Mic92/niks3) cache
 
+### `niks3_bin`
+
+niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use instead of downloading it. `niks3-hook` must be in the same directory. either a path, or a flake installable that is built with nix, where flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`
+
+```yaml
+- name: Initialize
+  uses: llc/nix-init@v1.84.1
+  with:
+    niks3_bin: nixpkgs#niks3
+```
+
 ### `shell`
 
 development shell to load from a flake
