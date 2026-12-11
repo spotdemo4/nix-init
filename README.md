@@ -24,14 +24,14 @@ it usually runs in < 1 minute, and works with self-hosted/gitea/forgejo action r
 
 ```yaml
 - name: Initialize
-  uses: llc/nix-init@v1.84.1
+  uses: llc/nix-init@v1.85.0
 ```
 
 ### GitHub
 
 ```yaml
 - name: Initialize
-  uses: spotdemo4/nix-init@v1.84.1
+  uses: spotdemo4/nix-init@v1.85.0
 ```
 
 ## Inputs
@@ -60,7 +60,7 @@ niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) t
 
 ```yaml
 - name: Initialize
-  uses: llc/nix-init@v1.84.1
+  uses: llc/nix-init@v1.85.0
   with:
     niks3_bin: nixpkgs#niks3
 ```
@@ -80,7 +80,7 @@ devShells.x86_64-linux.ci = pkgs.mkShell {
 
 ```yaml
 - name: Initialize
-  uses: llc/nix-init@v1.84.1
+  uses: llc/nix-init@v1.85.0
   with:
     shell: ci
 
@@ -94,7 +94,7 @@ flake installables to add to `PATH`, like `nix shell`, as an alternative to a de
 
 ```yaml
 - name: Initialize
-  uses: llc/nix-init@v1.84.1
+  uses: llc/nix-init@v1.85.0
   with:
     packages: |
       nixpkgs#flake-checker
