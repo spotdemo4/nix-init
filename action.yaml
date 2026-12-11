@@ -183,6 +183,7 @@ runs:
       shell: bash
       env:
         NIKS3_BIN: ${{ inputs.niks3_bin }}
+        NIKS3_URL: ${{ inputs.niks3_url }}
       run: |
         : Resolving niks3
 
@@ -194,6 +195,31 @@ runs:
           if [[ -f flake.nix ]]; then
             args+=(--inputs-from .)
           fi
+
+          # niks3-action only adds the cache as a substituter after this step, so niks3 would be
+          # built from source on a runner whose store doesn't have it, even when the cache does.
+          # Substitute from the cache now, with the settings niks3-action fetches from the same
+          # endpoint at the root of the server.
+          echo "::group::Fetching niks3 cache config"
+          NIKS3_ORIGIN=$(sed -E 's#^([[:alpha:]][[:alnum:]+.-]*://[^/]+).*#\1#' <<< "${NIKS3_URL}")
+          if NIKS3_CACHE_CONFIG=$(curl -fsSL --max-time 15 --retry 3 "${NIKS3_ORIGIN}/api/cache-config") \
+            && SETTINGS=$(NIKS3_CACHE_CONFIG="${NIKS3_CACHE_CONFIG}" nix eval --impure --raw --expr '
+              let config = builtins.fromJSON (builtins.getEnv "NIKS3_CACHE_CONFIG"); in
+              "${config.substituter_url or ""}\n${builtins.concatStringsSep " " (config.public_keys or [ ])}\n"
+            '); then
+            { read -r SUBSTITUTER; read -r PUBLIC_KEYS; } <<< "${SETTINGS}"
+            if [[ -n "${SUBSTITUTER}" ]]; then
+              args+=(--option extra-substituters "${SUBSTITUTER}")
+              echo "extra-substituters = ${SUBSTITUTER}"
+            fi
+            if [[ -n "${PUBLIC_KEYS}" ]]; then
+              args+=(--option extra-trusted-public-keys "${PUBLIC_KEYS}")
+              echo "extra-trusted-public-keys = ${PUBLIC_KEYS}"
+            fi
+          else
+            echo "Could not fetch the cache config from ${NIKS3_ORIGIN}, building niks3 without the cache"
+          fi
+          echo "::endgroup::"
           if OUTPUTS=$(nix build --no-link --print-out-paths "${args[@]}" "${NIKS3_BIN}"); then
             for output in ${OUTPUTS}; do
               if [[ -x "${output}/bin/niks3" ]]; then

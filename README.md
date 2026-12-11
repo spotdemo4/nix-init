@@ -56,7 +56,7 @@ server url for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to 
 
 ### `niks3_bin`
 
-niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use instead of downloading it. `niks3-hook` must be in the same directory. either a path, or a flake installable that is built with nix, where flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`
+niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use instead of downloading it. `niks3-hook` must be in the same directory. either a path, or a flake installable that is built with nix, where flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`. an installable is downloaded from the niks3 cache when the cache has it, so it's only built when nothing has pushed it there yet
 
 ```yaml
 - name: Initialize
