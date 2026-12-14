@@ -114,7 +114,7 @@ runs:
     - if: ${{ steps.installed.outputs.installed != 'true' }}
       uses: NixOS/nix-installer-action@525a109640dd0e2661aece85cabc342927c86c4e # v1.1.0
       with:
-        installer-version: "2.36.0"
+        installer-version: "2.36.1"
         github-token: ${{ inputs.github_token }}
         enable-kvm: ${{ runner.environment == 'github-hosted' }}
         extra-conf: |
