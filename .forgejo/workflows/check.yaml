@@ -64,3 +64,49 @@ jobs:
 
       - name: Check
         run: nix flake check
+
+  # Nix and niks3 are already installed, as in a runner image that includes them.
+  preinstalled:
+    # zizmor: ignore[excessive-permissions]
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install nix
+        uses: NixOS/nix-installer-action@a327cb1833c3e1477682d112e58a40b219d22b78 # v1.1.1
+        with:
+          installer-version: "2.36.1"
+          github-token: ""
+
+      - name: Install niks3
+        run: |
+          set -x
+          niks3=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#niks3)
+          echo "${niks3}/bin" >> "${GITHUB_PATH}"
+
+      - name: Initialize
+        uses: ./. # zizmor: ignore[unpinned-uses, self-repository]
+        with:
+          github_token: ${{ secrets.GH_TOKEN }}
+          niks3_url: https://niks3.trev.zip
+          config: |
+            warn-dirty = false
+
+      - name: Check nix config
+        run: |
+          set -x
+          test "$(nix config show warn-dirty)" = false
+          set +x
+          if [[ " $(nix config show access-tokens) " != *" github.com="?* ]]; then
+            echo "::error::github_token was not added to access-tokens"
+            exit 1
+          fi
+
+      # niks3-action's post-build-hook runs the niks3-hook next to the niks3 it was given.
+      - name: Check niks3
+        run: |
+          set -x
+          grep -F "$(dirname "$(type -P niks3)")/niks3-hook" "${RUNNER_TEMP}/niks3/post-build-hook"

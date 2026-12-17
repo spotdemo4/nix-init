@@ -9,7 +9,7 @@ composite action to initialize nix-based repos. Got tired of writing basically t
 - checkout the repository ([`actions/checkout`](https://github.com/actions/checkout))
 - setup git user for pushing changes
 - setup optimal nix environment ([`wimpysworld/nothing-but-nix`](https://github.com/wimpysworld/nothing-but-nix))
-- install nix ([`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installer-action)) with `ca-derivations`, `dynamic-derivations` and `recursive-nix` enabled
+- install nix ([`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installer-action)) with `ca-derivations`, `dynamic-derivations` and `recursive-nix` enabled, unless nix is already installed
 - set nix config equal to `nixConfig` in flake
 - on linux, limit nix's `cores` and `max-jobs` to the CPUs the job may use, so a runner pinned to a few of the machine's CPUs doesn't start a build process per machine CPU
 - setup caching ([`Mic92/niks3-action`](https://github.com/Mic92/niks3-action)) (optional)
@@ -50,13 +50,15 @@ options for [`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installe
 
 setting `cores` or `max-jobs` in `config` replaces the CPU count the action sets on linux
 
+when nix is already installed, for example in a runner image, the installer is skipped, and `config` and `github_token` are added to the nix config for the rest of the job instead. the token is added with `extra-access-tokens`, so a github.com token the installation already has takes precedence. the installed nix should be configured like the installer configures it, with flakes enabled and the job's user trusted
+
 ### `niks3_url`
 
 server url for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use a [niks3](https://github.com/Mic92/niks3) cache
 
 ### `niks3_bin`
 
-niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use instead of downloading it. `niks3-hook` must be in the same directory. either a path, or a flake installable that is built with nix, where flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`. an installable is downloaded from the niks3 cache when the cache has it, so it's only built when nothing has pushed it there yet
+niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use instead of downloading it. `niks3-hook` must be in the same directory. when unset, a `niks3` already on `PATH` with `niks3-hook` beside it is used, for example in a runner image, and otherwise niks3 is downloaded. either a path, or a flake installable that is built with nix, where flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`. an installable is downloaded from the niks3 cache when the cache has it, so it's only built when nothing has pushed it there yet
 
 ```yaml
 - name: Initialize

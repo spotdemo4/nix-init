@@ -130,6 +130,8 @@ runs:
       shell: bash
       env:
         NIX_INIT_CONFIG: ${{ inputs.config }}
+        NIX_INIT_GITHUB_TOKEN: ${{ inputs.github_token }}
+        NIX_INIT_INSTALLED: ${{ steps.installed.outputs.installed }}
       run: | # zizmor: ignore[github-env]
         : Setting up nix
 
@@ -157,6 +159,20 @@ runs:
         echo "::endgroup::"
 
         echo "::group::Setting nix config"
+        # The installer writes the config input and the github token into nix.conf, so when nix
+        # was already installed, as in a runner image, add them here instead.
+        if [[ "${NIX_INIT_INSTALLED}" == "true" ]]; then
+          if [[ -n "${NIX_INIT_CONFIG}" ]]; then
+            echo "${NIX_INIT_CONFIG}" | tee -a "${NIX_USER_CONF_FILE}"
+          fi
+          if [[ -n "${NIX_INIT_GITHUB_TOKEN}" ]] \
+            && ! grep -qE "^[[:space:]]*(extra-)?access-tokens[[:space:]]*=" <<< "${NIX_INIT_CONFIG}"; then
+            # Unlike access-tokens, extra-access-tokens keeps the tokens the installation already
+            # has for other hosts, along with one it already has for github.com.
+            echo "extra-access-tokens = github.com=${NIX_INIT_GITHUB_TOKEN}" >> "${NIX_USER_CONF_FILE}"
+            echo "extra-access-tokens = github.com=***"
+          fi
+        fi
         # Nix counts every CPU the machine has, while a self-hosted runner's job container may be
         # pinned to a few of them, so builds would start a compiler per machine CPU in a container
         # sized for a few, and run out of memory. nproc counts only the CPUs the job may use.
@@ -179,13 +195,23 @@ runs:
     # cache setup
 
     - id: niks3
-      if: ${{ inputs.niks3_url != '' && inputs.niks3_bin != '' }}
+      if: ${{ inputs.niks3_url != '' }}
       shell: bash
       env:
         NIKS3_BIN: ${{ inputs.niks3_bin }}
         NIKS3_URL: ${{ inputs.niks3_url }}
       run: |
         : Resolving niks3
+
+        if [[ -z "${NIKS3_BIN}" ]]; then
+          # Use a niks3 that is already installed, as in a runner image, instead of downloading it.
+          # niks3-action expects niks3-hook in the same directory.
+          if NIKS3=$(type -P niks3) && [[ -x "$(dirname "${NIKS3}")/niks3-hook" ]]; then
+            echo "bin=${NIKS3}" >> $GITHUB_OUTPUT
+            echo "Using niks3 from ${NIKS3}"
+          fi
+          exit 0
+        fi
 
         if [[ -f "${NIKS3_BIN}" ]]; then
           NIKS3=$(realpath "${NIKS3_BIN}")
