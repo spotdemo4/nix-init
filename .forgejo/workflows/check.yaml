@@ -75,13 +75,28 @@ jobs:
         with:
           persist-credentials: false
 
+      # The runner image may already include them, and the installer fails on an existing
+      # installation made with different settings, so only install what it doesn't have.
+      - id: preinstalled
+        name: Check for preinstalled nix and niks3
+        run: |
+          if type -p nix; then
+            echo "nix=true" >> "${GITHUB_OUTPUT}"
+          fi
+          if NIKS3=$(type -P niks3) && [[ -x "$(dirname "${NIKS3}")/niks3-hook" ]]; then
+            echo "${NIKS3}"
+            echo "niks3=true" >> "${GITHUB_OUTPUT}"
+          fi
+
       - name: Install nix
+        if: ${{ steps.preinstalled.outputs.nix != 'true' }}
         uses: NixOS/nix-installer-action@a327cb1833c3e1477682d112e58a40b219d22b78 # v1.1.1
         with:
           installer-version: "2.36.1"
           github-token: ""
 
       - name: Install niks3
+        if: ${{ steps.preinstalled.outputs.niks3 != 'true' }}
         run: |
           set -x
           niks3=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#niks3)
