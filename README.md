@@ -10,7 +10,7 @@ composite action to initialize nix-based repos. Got tired of writing basically t
 - setup git user for pushing changes
 - setup optimal nix environment ([`wimpysworld/nothing-but-nix`](https://github.com/wimpysworld/nothing-but-nix))
 - install nix ([`NixOS/nix-installer-action`](https://github.com/NixOS/nix-installer-action)) with `ca-derivations`, `dynamic-derivations` and `recursive-nix` enabled, unless nix is already installed
-- set nix config equal to `nixConfig` in flake
+- set nix config equal to `nixConfig` in flake (if there is one)
 - on linux, limit nix's `cores` and `max-jobs` to the CPUs the job may use, so a runner pinned to a few of the machine's CPUs doesn't start a build process per machine CPU
 - setup caching ([`Mic92/niks3-action`](https://github.com/Mic92/niks3-action)) (optional)
 - use environment from flake (optional)
@@ -33,6 +33,14 @@ it usually runs in < 1 minute, and works with self-hosted/gitea/forgejo action r
 - name: Initialize
   uses: spotdemo4/nix-init@v1.88.0
 ```
+
+### Without a flake
+
+a `flake.nix` isn't required. without one, everything works except [`shell`](#shell), and the steps that read the flake are skipped:
+
+- `nixConfig` isn't applied, so set nix options with [`config`](#github_token-config) instead
+- `NIX_PATH` isn't set, since it points `nixpkgs` at the one locked in `flake.lock`
+- flake references in [`packages`](#packages) and [`niks3_bin`](#niks3_bin), such as `nixpkgs#jq`, resolve through the global flake registry, so they aren't pinned and can change between runs. to pin them, use a locked reference such as `github:NixOS/nixpkgs/<rev>#jq`
 
 ## Inputs
 
@@ -58,7 +66,7 @@ server url for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to 
 
 ### `niks3_bin`
 
-niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use instead of downloading it. `niks3-hook` must be in the same directory. when unset, a `niks3` already on `PATH` with `niks3-hook` beside it is used, for example in a runner image, and otherwise niks3 is downloaded. either a path, or a flake installable that is built with nix, where flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`. an installable is downloaded from the niks3 cache when the cache has it, so it's only built when nothing has pushed it there yet
+niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) to use instead of downloading it. `niks3-hook` must be in the same directory. when unset, a `niks3` already on `PATH` with `niks3-hook` beside it is used, for example in a runner image, and otherwise niks3 is downloaded. either a path, or a flake installable that is built with nix, where flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`, or through the flake registry [without a flake](#without-a-flake). an installable is downloaded from the niks3 cache when the cache has it, so it's only built when nothing has pushed it there yet
 
 ```yaml
 - name: Initialize
@@ -69,7 +77,7 @@ niks3 binary for [`Mic92/niks3-action`](https://github.com/Mic92/niks3-action) t
 
 ### `shell`
 
-development shell to load from a flake
+development shell to load from a flake. requires a `flake.nix`
 
 ```nix
 # flake.nix
@@ -92,7 +100,7 @@ devShells.x86_64-linux.ci = pkgs.mkShell {
 
 ### `packages`
 
-flake installables to add to `PATH`, like `nix shell`, as an alternative to a development shell. separate them with newlines or spaces. they are built with nix, and flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`
+flake installables to add to `PATH`, like `nix shell`, as an alternative to a development shell. separate them with newlines or spaces. they are built with nix, and flake inputs such as `nixpkgs` resolve to the ones locked in your `flake.lock`, or through the flake registry [without a flake](#without-a-flake)
 
 ```yaml
 - name: Initialize

@@ -147,7 +147,8 @@ runs:
         absolute_action_path=$(realpath "${{ github.action_path }}")
 
         echo "::group::Setting nix path"
-        if NIXPKGS_REGISTRY=$(nix eval --impure --json --file "${absolute_action_path}/nixpkgs-registry.nix" --apply 'registry: registry { lockFile = ./flake.lock; }'); then
+        if [[ -f flake.lock ]] \
+          && NIXPKGS_REGISTRY=$(nix eval --impure --json --file "${absolute_action_path}/nixpkgs-registry.nix" --apply 'registry: registry { lockFile = ./flake.lock; }'); then
           NIXPKGS_REGISTRY_FILE=$(mktemp -p "${{ runner.temp }}")
           echo "${NIXPKGS_REGISTRY}" > "${NIXPKGS_REGISTRY_FILE}"
           echo "flake-registry = ${NIXPKGS_REGISTRY_FILE}" >> "${NIX_USER_CONF_FILE}"
@@ -183,7 +184,9 @@ runs:
             fi
           done
         fi
-        if NIX_CONFIG=$(nix eval --raw --file flake.nix nixConfig --apply "import ${absolute_action_path}/kv.nix"); then
+        if [[ -f flake.nix ]] \
+          && NIX_CONFIG=$(nix eval --raw --file flake.nix --apply "flake: import ${absolute_action_path}/kv.nix (flake.nixConfig or { })") \
+          && [[ -n "${NIX_CONFIG}" ]]; then
           echo "${NIX_CONFIG}" >> "${NIX_USER_CONF_FILE}"
           echo "${NIX_CONFIG}"
         fi
